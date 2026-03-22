@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GroceryTrack" />
+  <meta name="theme-color" content="#14532d" />
+  <title>GroceryTrack</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0fdf4; min-height: 100vh; }
+    input, select, button { font-family: inherit; font-size: 16px; /* prevents iOS zoom */ }
+
+```
+/* ── Login ── */
+#login-screen { min-height: 100vh; background: linear-gradient(160deg, #14532d, #16a34a); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.login-card { background: #fff; border-radius: 24px; padding: 40px 28px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); text-align: center; }
+.login-icon { font-size: 52px; margin-bottom: 10px; }
+.login-title { font-size: 28px; font-weight: 800; color: #14532d; margin-bottom: 6px; }
+.login-sub { color: #6b7280; font-size: 15px; margin-bottom: 24px; }
+.feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 28px; }
+.feature-chip { background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 12px 8px; font-size: 12px; font-weight: 600; color: #15803d; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.feature-chip span:first-child { font-size: 22px; }
+.login-name-input { width: 100%; padding: 14px 16px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 16px; margin-bottom: 14px; outline: none; color: #111; }
+.login-name-input:focus { border-color: #16a34a; }
+.btn-login { width: 100%; padding: 15px; background: #16a34a; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+.admin-hint { font-size: 12px; color: #9ca3af; margin-top: 12px; }
+
+/* ── App Shell ── */
+#app-screen { display: none; flex-direction: column; min-height: 100vh; }
+.header { background: #14532d; color: #fff; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-title { font-size: 18px; font-weight: 800; }
+.header-badge { background: rgba(255,255,255,0.15); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+.admin-badge { background: #fbbf24; color: #78350f; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.header-right { display: flex; align-items: center; gap: 8px; }
+.user-name { background: rgba(255,255,255,0.15); font-size: 13px; padding: 4px 12px; border-radius: 20px; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-logout { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; background: #fff; border-bottom: 2px solid #dcfce7; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab-btn { flex: 1; min-width: 80px; padding: 13px 10px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: #6b7280; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.tab-btn.active { color: #16a34a; border-bottom-color: #16a34a; font-weight: 700; }
+
+/* ── Content ── */
+.content { flex: 1; padding: 16px; max-width: 720px; margin: 0 auto; width: 100%; }
+.card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); margin-bottom: 16px; }
+.card-title { font-size: 18px; font-weight: 700; color: #14532d; margin-bottom: 18px; }
+
+/* ── Mode Toggle ── */
+.mode-toggle { display: flex; background: #f3f4f6; border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 8px; }
+.mode-btn { flex: 1; padding: 11px 0; border: none; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; background: transparent; color: #6b7280; }
+.mode-btn.active { background: #fff; color: #14532d; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.mode-hint { font-size: 12px; color: #9ca3af; text-align: center; margin-bottom: 20px; }
+
+/* ── Form ── */
+.field-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; margin-top: 14px; }
+.field-label span { color: #9ca3af; font-size: 12px; font-weight: 400; }
+.field-input { width: 100%; padding: 13px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 16px; color: #111; outline: none; background: #fff; }
+.field-input:focus { border-color: #16a34a; }
+.field-select { width: 100%; padding: 13px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 16px; color: #111; background: #fff; outline: none; -webkit-appearance: none; appearance: none; }
+.autocomplete-wrap { position: relative; }
+.autocomplete-list { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1.5px solid #e5e7eb; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 200; max-height: 200px; overflow-y: auto; margin-top: 2px; }
+.autocomplete-item { padding: 12px 14px; cursor: pointer; font-size: 15px; border-bottom: 1px solid #f3f4f6; color: #111; }
+.autocomplete-item:last-child { border-bottom: none; }
+.autocomplete-item.new-item { color: #16a34a; font-style: italic; }
+.qty-unit-row { display: flex; gap: 12px; }
+.qty-unit-row > div { flex: 1; }
+.unit-preview { background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 10px 14px; margin-top: 8px; font-size: 14px; color: #6b7280; }
+.unit-preview strong { color: #16a34a; font-size: 16px; }
+.btn-primary { width: 100%; padding: 15px; background: #16a34a; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 20px; }
+.btn-primary:disabled { opacity: 0.5; }
+.success-msg { background: #dcfce7; color: #15803d; border-radius: 10px; padding: 12px 14px; margin-top: 12px; text-align: center; font-weight: 600; font-size: 15px; }
+
+/* ── Bulk rows ── */
+.bulk-top { display: flex; gap: 12px; }
+.bulk-top > div { flex: 1; }
+.bulk-col-header { display: flex; gap: 8px; padding: 8px 10px; background: #f0fdf4; border-radius: 8px; font-size: 11px; font-weight: 700; color: #15803d; margin: 12px 0 8px; }
+.bulk-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.bulk-row .field-input, .bulk-row .field-select { font-size: 14px; padding: 10px 10px; }
+.bulk-row-hint { font-size: 12px; color: #16a34a; font-weight: 600; padding-left: 6px; margin-bottom: 8px; }
+.btn-remove-row { width: 36px; height: 36px; min-width: 36px; border: 1.5px solid #fecaca; background: #fff5f5; color: #dc2626; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.btn-add-row { width: 100%; padding: 12px; border: 1.5px dashed #86efac; background: #f0fdf4; color: #16a34a; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 14px; }
+.bulk-summary { display: flex; justify-content: space-between; align-items: center; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 12px 16px; margin-bottom: 4px; }
+.summary-badge { background: #16a34a; color: #fff; border-radius: 20px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
+
+/* ── Dashboard ── */
+.dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.sync-tag { background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 600; border-radius: 20px; padding: 3px 10px; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.dash-card { background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 14px 12px; text-align: center; }
+.dash-item { font-weight: 700; color: #14532d; font-size: 13px; margin-bottom: 6px; }
+.dash-price { font-size: 24px; font-weight: 800; color: #16a34a; line-height: 1.1; }
+.dash-unit { font-size: 11px; color: #16a34a; font-weight: 600; margin-bottom: 6px; }
+.dash-qty-row { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 4px; }
+.dash-qty-badge { background: #dcfce7; color: #15803d; border-radius: 20px; padding: 2px 8px; font-size: 10px; font-weight: 700; }
+.dash-total { font-size: 10px; color: #9ca3af; }
+.dash-meta { font-size: 11px; color: #6b7280; }
+.dash-date { font-size: 10px; color: #9ca3af; margin-top: 2px; }
+
+/* ── History ── */
+.history-list { display: flex; flex-direction: column; gap: 10px; }
+.history-item { background: #f9fafb; border: 1px solid #f3f4f6; border-radius: 12px; padding: 14px; }
+.history-item-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.history-item-name { font-weight: 700; color: #14532d; font-size: 15px; }
+.history-item-price { font-weight: 800; color: #16a34a; font-size: 16px; }
+.history-item-unit { font-size: 11px; color: #16a34a; font-weight: 600; }
+.history-item-bottom { display: flex; gap: 10px; flex-wrap: wrap; }
+.history-pill { background: #e5e7eb; color: #374151; border-radius: 20px; padding: 3px 10px; font-size: 12px; }
+
+/* ── Admin ── */
+.admin-item-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-chip { background: #dcfce7; color: #14532d; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.chip-x { cursor: pointer; color: #dc2626; font-weight: 700; font-size: 16px; line-height: 1; }
+.user-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #f3f4f6; }
+.add-item-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.add-item-row .field-input { flex: 1; margin: 0; }
+.btn-add-item { padding: 12px 18px; background: #16a34a; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+.empty { color: #9ca3af; text-align: center; padding: 32px 0; font-size: 15px; }
+
+/* ── All entries table (admin) scrollable ── */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 480px; }
+th { text-align: left; padding: 10px 10px; background: #f0fdf4; color: #15803d; font-weight: 700; border-bottom: 2px solid #dcfce7; }
+td { padding: 10px 10px; border-bottom: 1px solid #f3f4f6; color: #374151; }
+
+/* ── Bottom nav ── */
+.bottom-nav { display: none; }
+
+@media (max-width: 600px) {
+  .tabs { display: none; }
+  .bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1.5px solid #dcfce7; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .bottom-nav-btn { flex: 1; padding: 10px 0; border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: #9ca3af; }
+  .bottom-nav-btn.active { color: #16a34a; }
+  .bottom-nav-btn span:first-child { font-size: 22px; }
+  .content { padding: 14px 14px 90px; }
+  .dash-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .qty-unit-row { gap: 8px; }
+  .bulk-top { flex-direction: column; gap: 0; }
+}
+```
+
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN ─────────────────────────────────────────────────────────────── -->
+
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-icon">🛒</div>
+    <h1 class="login-title">GroceryTrack</h1>
+    <p class="login-sub">Track prices. Shop smarter.</p>
+    <div class="feature-grid">
+      <div class="feature-chip"><span>📊</span>Unit prices</div>
+      <div class="feature-chip"><span>📦</span>Bulk entry</div>
+      <div class="feature-chip"><span>💾</span>Saved locally</div>
+      <div class="feature-chip"><span>📱</span>Mobile first</div>
+    </div>
+    <input class="login-name-input" id="login-input" type="text" placeholder="Enter your name to continue" autocomplete="off" />
+    <button class="btn-login" onclick="doLogin()">Continue →</button>
+    <p class="admin-hint">Admin? Enter <strong>admin</strong> as your name.</p>
+  </div>
+</div>
+
+<!-- ── APP ────────────────────────────────────────────────────────────────── -->
+
+<div id="app-screen">
+  <div class="header">
+    <div class="header-left">
+      <span class="header-title">🛒 GroceryTrack</span>
+      <span id="header-admin-badge" class="admin-badge" style="display:none">ADMIN</span>
+      <span class="header-badge" id="header-badge">👤</span>
+    </div>
+    <div class="header-right">
+      <span class="user-name" id="header-user"></span>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Desktop tabs -->
+
+  <div class="tabs" id="desktop-tabs"></div>
+
+  <!-- Content -->
+
+  <div class="content" id="main-content"></div>
+
+  <!-- Mobile bottom nav -->
+
+  <div class="bottom-nav" id="bottom-nav"></div>
+</div>
+
+<script>
+// ── Constants ─────────────────────────────────────────────────────────────────
+const ADMIN = "admin";
+const STORES = ["Walmart","Costco","Trader Joe's","Whole Foods","Kroger","Aldi","Target","Safeway","Publix","Other"];
+const UNITS  = ["pcs","lb","kg","oz","gallon","liter","fl oz","pack","box","bag","dozen","bunch"];
+const DEFAULT_ITEMS = ["Apples","Bananas","Milk","Eggs","Bread","Butter","Cheese","Chicken","Beef","Rice","Pasta","Tomatoes","Onions","Potatoes","Carrots","Spinach","Yogurt","Orange Juice","Coffee","Tea"];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let session = null;
+let currentTab = "add";
+let entryMode = "single";
+let bulkRows = [];
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+const getEntries  = () => JSON.parse(localStorage.getItem(`gt_e_${session}`) || "[]");
+const saveEntries = (d) => localStorage.setItem(`gt_e_${session}`, JSON.stringify(d));
+const getItems    = () => JSON.parse(localStorage.getItem("gt_items") || JSON.stringify(DEFAULT_ITEMS));
+const saveItems   = (d) => localStorage.setItem("gt_items", JSON.stringify(d));
+const getUsers    = () => JSON.parse(localStorage.getItem("gt_users") || "[]");
+const saveUsers   = (d) => localStorage.setItem("gt_users", JSON.stringify(d));
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const fmtDate   = (d) => new Date(d).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+const todayStr  = () => new Date().toISOString().split("T")[0];
+const unitPrice = (p,q) => (q > 0 ? p / q : p);
+const esc       = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+// ── Login / Logout ────────────────────────────────────────────────────────────
+function doLogin() {
+  const n = document.getElementById("login-input").value.trim().toLowerCase();
+  if (!n) return;
+  const users = getUsers();
+  if (!users.includes(n)) saveUsers([...users, n]);
+  session = n;
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app-screen").style.display   = "flex";
+  document.getElementById("header-user").textContent    = n;
+  document.getElementById("header-badge").textContent   = n === ADMIN ? "🛡️" : "👤";
+  if (n === ADMIN) document.getElementById("header-admin-badge").style.display = "inline";
+  buildNav();
+  switchTab(n === ADMIN ? "users" : "add");
+}
+
+document.getElementById("login-input").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+
+function doLogout() {
+  session = null;
+  document.getElementById("login-screen").style.display = "flex";
+  document.getElementById("app-screen").style.display   = "none";
+  document.getElementById("login-input").value = "";
+  document.getElementById("header-admin-badge").style.display = "none";
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function buildNav() {
+  const isAdmin = session === ADMIN;
+  const tabs = isAdmin
+    ? [["users","👥","Users"],["items","🏷️","Items"],["all","📋","All"]]
+    : [["add","➕","Add"],["dashboard","📊","Dashboard"],["history","📋","History"]];
+
+  // Desktop tabs
+  document.getElementById("desktop-tabs").innerHTML = tabs.map(([id,icon,label]) =>
+    `<button class="tab-btn${currentTab===id?" active":""}" onclick="switchTab('${id}')">${icon} ${label}</button>`
+  ).join("");
+
+  // Mobile bottom nav
+  document.getElementById("bottom-nav").innerHTML = tabs.map(([id,icon,label]) =>
+    `<button class="bottom-nav-btn${currentTab===id?" active":""}" onclick="switchTab('${id}')"><span>${icon}</span><span>${label}</span></button>`
+  ).join("");
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  buildNav();
+  const content = document.getElementById("main-content");
+  if (session === ADMIN) {
+    if (tab === "users")   content.innerHTML = renderAdminUsers();
+    if (tab === "items")   content.innerHTML = renderAdminItems();
+    if (tab === "all")     content.innerHTML = renderAdminAll();
+  } else {
+    if (tab === "add")       content.innerHTML = renderAdd();
+    if (tab === "dashboard") content.innerHTML = renderDashboard();
+    if (tab === "history")   content.innerHTML = renderHistory();
+  }
+  // Re-init bulk rows if needed
+  if (tab === "add" && entryMode === "bulk") initBulkRows();
+}
+
+// ── ADD TAB ───────────────────────────────────────────────────────────────────
+function renderAdd() {
+  return `
+  <div class="card">
+    <div class="mode-toggle">
+      <button class="mode-btn${entryMode==="single"?" active":""}" onclick="setMode('single')">📝 Single Entry</button>
+      <button class="mode-btn${entryMode==="bulk"?" active":""}"   onclick="setMode('bulk')">📦 Bulk Entry</button>
+    </div>
+    <p class="mode-hint">${entryMode==="single"?"Add one item at a time":"Add multiple items from one store"}</p>
+    <div id="entry-form"></div>
+  </div>`;
+}
+
+function setMode(m) {
+  entryMode = m;
+  document.getElementById("main-content").innerHTML = renderAdd();
+  if (m === "bulk") initBulkRows();
+  else renderSingleForm();
+}
+
+// ── SINGLE FORM ───────────────────────────────────────────────────────────────
+function renderSingleForm() {
+  document.getElementById("entry-form").innerHTML = `
+    <p class="card-title">Single Transaction</p>
+    <label class="field-label">Item Name</label>
+    <div class="autocomplete-wrap">
+      <input class="field-input" id="s-item" placeholder="Type or search…" autocomplete="off"
+        oninput="showSug('s-item','s-sug')" onfocus="showSug('s-item','s-sug')" onblur="hideSug('s-sug')" />
+      <div class="autocomplete-list" id="s-sug" style="display:none"></div>
+    </div>
+    <div class="qty-unit-row">
+      <div>
+        <label class="field-label">Quantity</label>
+        <input class="field-input" id="s-qty" type="number" min="0.01" step="0.01" placeholder="e.g. 2" value="1" oninput="updatePreview()" />
+      </div>
+      <div>
+        <label class="field-label">Unit</label>
+        <select class="field-select" id="s-unit" onchange="updatePreview()">
+          ${UNITS.map(u=>`<option value="${u}">${u}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <label class="field-label">Total Price Paid ($)</label>
+    <input class="field-input" id="s-price" type="number" step="0.01" min="0" placeholder="e.g. 5.99" oninput="updatePreview()" />
+    <div id="unit-preview" style="display:none" class="unit-preview">Unit price: <strong id="preview-val"></strong></div>
+    <label class="field-label">Store Name</label>
+    <select class="field-select" id="s-store">
+      <option value="">Select a store…</option>
+      ${STORES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}
+    </select>
+    <label class="field-label">Date <span>(optional — defaults to today)</span></label>
+    <input class="field-input" id="s-date" type="date" />
+    <button class="btn-primary" id="s-save-btn" onclick="saveSingle()">Save Transaction</button>
+    <div id="s-success" style="display:none" class="success-msg">✅ Saved successfully!</div>
+  `;
+}
+
+function showSug(inputId, sugId) {
+  const val  = document.getElementById(inputId).value.toLowerCase();
+  const items = getItems();
+  const matches = val ? items.filter(i => i.toLowerCase().includes(val)) : items;
+  const el = document.getElementById(sugId);
+  if (!el) return;
+  let html = matches.slice(0,8).map(i => `<div class="autocomplete-item" onmousedown="pickSug('${inputId}','${sugId}','${esc(i)}')">${esc(i)}</div>`).join("");
+  const raw = document.getElementById(inputId).value.trim();
+  if (raw && !items.includes(raw)) html += `<div class="autocomplete-item new-item" onmousedown="pickSug('${inputId}','${sugId}','${esc(raw)}')">+ Add "${esc(raw)}"</div>`;
+  el.innerHTML = html;
+  el.style.display = html ? "block" : "none";
+}
+
+function hideSug(sugId) {
+  setTimeout(() => { const el = document.getElementById(sugId); if (el) el.style.display = "none"; }, 200);
+}
+
+function pickSug(inputId, sugId, val) {
+  document.getElementById(inputId).value = val;
+  hideSug(sugId);
+  updatePreview();
+}
+
+function updatePreview() {
+  const price = parseFloat(document.getElementById("s-price")?.value);
+  const qty   = parseFloat(document.getElementById("s-qty")?.value);
+  const unit  = document.getElementById("s-unit")?.value;
+  const prev  = document.getElementById("unit-preview");
+  const val   = document.getElementById("preview-val");
+  if (prev && val && price > 0 && qty > 0) {
+    val.textContent = `$${(price/qty).toFixed(2)} / ${unit}`;
+    prev.style.display = "block";
+  } else if (prev) {
+    prev.style.display = "none";
+  }
+}
+
+function saveSingle() {
+  const item  = document.getElementById("s-item").value.trim();
+  const price = parseFloat(document.getElementById("s-price").value);
+  const qty   = parseFloat(document.getElementById("s-qty").value);
+  const unit  = document.getElementById("s-unit").value;
+  const store = document.getElementById("s-store").value;
+  const date  = document.getElementById("s-date").value || todayStr();
+  if (!item || !price || !qty || !store) return;
+
+  // Auto-save item
+  const items = getItems();
+  if (!items.includes(item)) saveItems([...items, item]);
+
+  const entries = getEntries();
+  entries.push({ id: Date.now(), item, price, qty, unit, store, date });
+  saveEntries(entries);
+
+  document.getElementById("s-item").value  = "";
+  document.getElementById("s-price").value = "";
+  document.getElementById("s-qty").value   = "1";
+  document.getElementById("s-date").value  = "";
+  document.getElementById("s-store").value = "";
+  document.getElementById("unit-preview").style.display = "none";
+
+  const suc = document.getElementById("s-success");
+  suc.style.display = "block";
+  setTimeout(() => { if(suc) suc.style.display = "none"; }, 2500);
+}
+
+// ── BULK FORM ─────────────────────────────────────────────────────────────────
+function initBulkRows() {
+  bulkRows = [newBulkRow(), newBulkRow(), newBulkRow()];
+  renderBulkForm();
+}
+
+function newBulkRow() {
+  return { id: Date.now() + Math.random(), item:"", price:"", qty:"1", unit:"pcs" };
+}
+
+function renderBulkForm() {
+  const rowsHtml = bulkRows.map((r,i) => {
+    const up = r.price && parseFloat(r.qty) > 0 ? `→ $${(parseFloat(r.price)/parseFloat(r.qty)).toFixed(2)} / ${r.unit}` : "";
+    return `
+    <div>
+      <div class="bulk-row">
+        <div style="flex:2.5;position:relative">
+          <input class="field-input" id="br-item-${r.id}" placeholder="Item ${i+1}…" value="${esc(r.item)}" autocomplete="off"
+            oninput="updateBulkRow(${r.id},'item',this.value)" onfocus="showBulkSug(${r.id})" onblur="hideBulkSug(${r.id})" />
+          <div class="autocomplete-list" id="br-sug-${r.id}" style="display:none"></div>
+        </div>
+        <div style="flex:1">
+          <input class="field-input" id="br-qty-${r.id}" type="number" min="0.01" step="0.01" placeholder="1" value="${esc(r.qty)}"
+            oninput="updateBulkRow(${r.id},'qty',this.value)" />
+        </div>
+        <div style="flex:1.1">
+          <select class="field-select" id="br-unit-${r.id}" onchange="updateBulkRow(${r.id},'unit',this.value)">
+            ${UNITS.map(u=>`<option value="${u}"${r.unit===u?" selected":""}>${u}</option>`).join("")}
+          </select>
+        </div>
+        <div style="flex:1.2">
+          <input class="field-input" id="br-price-${r.id}" type="number" step="0.01" min="0" placeholder="0.00" value="${esc(r.price)}"
+            oninput="updateBulkRow(${r.id},'price',this.value)" />
+        </div>
+        <button class="btn-remove-row" onclick="removeBulkRow(${r.id})" ${bulkRows.length===1?"disabled":""}>✕</button>
+      </div>
+      ${up ? `<div class="bulk-row-hint">${up}</div>` : ""}
+    </div>`;
+  }).join("");
+
+  const valid = bulkRows.filter(r => r.item.trim() && r.price && r.qty);
+  const total = valid.reduce((s,r) => s + parseFloat(r.price||0), 0);
+  const summaryHtml = valid.length > 0 ? `
+    <div class="bulk-summary">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="summary-badge">${valid.length}</span>
+        <span style="font-size:14px;color:#374151">item${valid.length!==1?"s":""} ready</span>
+      </div>
+      <div style="font-weight:800;color:#14532d;font-size:17px">$${total.toFixed(2)} total</div>
+    </div>` : "";
+
+  document.getElementById("entry-form").innerHTML = `
+    <p class="card-title">Bulk Transaction</p>
+    <div class="bulk-top">
+      <div>
+        <label class="field-label">Store <span style="color:#dc2626">*</span></label>
+        <select class="field-select" id="b-store">
+          <option value="">Select a store…</option>
+          ${STORES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Date <span>(optional)</span></label>
+        <input class="field-input" id="b-date" type="date" />
+      </div>
+    </div>
+    <div class="bulk-col-header">
+      <div style="flex:2.5">Item</div>
+      <div style="flex:1">Qty</div>
+      <div style="flex:1.1">Unit</div>
+      <div style="flex:1.2">Price($)</div>
+      <div style="width:36px"></div>
+    </div>
+    ${rowsHtml}
+    <button class="btn-add-row" onclick="addBulkRow()">+ Add Another Item</button>
+    ${summaryHtml}
+    <button class="btn-primary" onclick="saveBulk()" ${valid.length===0?"disabled":""}>
+      Save All ${valid.length>0?`(${valid.length} items · $${total.toFixed(2)})`:""}
+    </button>
+    <div id="b-success" style="display:none" class="success-msg"></div>
+  `;
+}
+
+function updateBulkRow(id, field, value) {
+  bulkRows = bulkRows.map(r => r.id === id ? { ...r, [field]: value } : r);
+  if (field === "item") { showBulkSug(id); return; }
+  renderBulkForm();
+  // restore store/date
+}
+
+function showBulkSug(id) {
+  const el  = document.getElementById(`br-sug-${id}`);
+  const inp = document.getElementById(`br-item-${id}`);
+  if (!el || !inp) return;
+  const val   = inp.value.toLowerCase();
+  const items = getItems();
+  const matches = val ? items.filter(i => i.toLowerCase().includes(val)) : items;
+  let html = matches.slice(0,6).map(i => `<div class="autocomplete-item" onmousedown="pickBulkSug(${id},'${esc(i)}')">${esc(i)}</div>`).join("");
+  const raw = inp.value.trim();
+  if (raw && !items.includes(raw)) html += `<div class="autocomplete-item new-item" onmousedown="pickBulkSug(${id},'${esc(raw)}')">+ Add "${esc(raw)}"</div>`;
+  el.innerHTML = html;
+  el.style.display = html ? "block" : "none";
+}
+
+function hideBulkSug(id) {
+  setTimeout(() => { const el = document.getElementById(`br-sug-${id}`); if (el) el.style.display = "none"; }, 200);
+}
+
+function pickBulkSug(id, val) {
+  bulkRows = bulkRows.map(r => r.id === id ? { ...r, item: val } : r);
+  renderBulkForm();
+}
+
+function addBulkRow() {
+  bulkRows.push(newBulkRow());
+  renderBulkForm();
+}
+
+function removeBulkRow(id) {
+  if (bulkRows.length === 1) return;
+  bulkRows = bulkRows.filter(r => r.id !== id);
+  renderBulkForm();
+}
+
+function saveBulk() {
+  const store = document.getElementById("b-store")?.value;
+  const date  = document.getElementById("b-date")?.value || todayStr();
+  if (!store) return;
+  const valid = bulkRows.filter(r => r.item.trim() && r.price && r.qty);
+  if (!valid.length) return;
+
+  const items   = getItems();
+  const entries = getEntries();
+  valid.forEach(r => {
+    if (!items.includes(r.item.trim())) items.push(r.item.trim());
+    entries.push({ id: Date.now() + Math.random(), item: r.item.trim(), price: parseFloat(r.price), qty: parseFloat(r.qty), unit: r.unit, store, date });
+  });
+  saveItems(items);
+  saveEntries(entries);
+
+  bulkRows = [newBulkRow(), newBulkRow(), newBulkRow()];
+  renderBulkForm();
+  const suc = document.getElementById("b-success");
+  if (suc) { suc.textContent = `✅ ${valid.length} item${valid.length!==1?"s":""} saved!`; suc.style.display = "block"; setTimeout(() => { if(suc) suc.style.display = "none"; }, 3000); }
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const entries = getEntries();
+  const latest  = Object.values(entries.reduce((acc, e) => {
+    if (!acc[e.item] || e.date > acc[e.item].date) acc[e.item] = e;
+    return acc;
+  }, {})).sort((a,b) => a.item.localeCompare(b.item));
+
+  if (!latest.length) return `<div class="card"><p class="empty">No entries yet. Start adding transactions!</p></div>`;
+
+  const cards = latest.map(e => {
+    const up = unitPrice(e.price, e.qty);
+    const qtyRow = e.qty > 1 ? `<div class="dash-qty-row"><span class="dash-qty-badge">${e.qty} ${esc(e.unit)}</span><span class="dash-total">total $${e.price.toFixed(2)}</span></div>` : "";
+    return `<div class="dash-card">
+      <div class="dash-item">${esc(e.item)}</div>
+      <div class="dash-price">$${up.toFixed(2)}</div>
+      <div class="dash-unit">per ${esc(e.unit||"pcs")}</div>
+      ${qtyRow}
+      <div class="dash-meta">${esc(e.store)}</div>
+      <div class="dash-date">${fmtDate(e.date)}</div>
+    </div>`;
+  }).join("");
+
+  return `<div class="card">
+    <div class="dash-header">
+      <span class="card-title" style="margin:0">Latest Unit Prices</span>
+      <span class="sync-tag">📦 ${latest.length} items</span>
+    </div>
+    <div class="dash-grid">${cards}</div>
+  </div>`;
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────────────
+function renderHistory() {
+  const entries = [...getEntries()].reverse();
+  if (!entries.length) return `<div class="card"><p class="empty">No entries yet.</p></div>`;
+
+  const items = entries.map(e => {
+    const up = unitPrice(e.price, e.qty);
+    return `<div class="history-item">
+      <div class="history-item-top">
+        <div>
+          <div class="history-item-name">${esc(e.item)}</div>
+          <div class="history-item-unit">$${up.toFixed(2)} / ${esc(e.unit)}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="history-item-price">$${e.price.toFixed(2)}</div>
+          <div style="font-size:11px;color:#9ca3af">total paid</div>
+        </div>
+      </div>
+      <div class="history-item-bottom">
+        <span class="history-pill">${e.qty} ${esc(e.unit)}</span>
+        <span class="history-pill">🏪 ${esc(e.store)}</span>
+        <span class="history-pill">📅 ${fmtDate(e.date)}</span>
+      </div>
+    </div>`;
+  }).join("");
+
+  return `<div class="card"><h2 class="card-title">Transaction History</h2><div class="history-list">${items}</div></div>`;
+}
+
+// ── ADMIN ─────────────────────────────────────────────────────────────────────
+function renderAdminUsers() {
+  const users = getUsers().filter(u => u !== ADMIN);
+  if (!users.length) return `<div class="card"><h2 class="card-title">Users</h2><p class="empty">No users yet.</p></div>`;
+  const rows = users.map(u => {
+    const ue = JSON.parse(localStorage.getItem(`gt_e_${u}`) || "[]");
+    const total = ue.reduce((s,e) => s+e.price, 0);
+    return `<div class="user-row">
+      <div><div style="font-weight:700;text-transform:capitalize">${esc(u)}</div><div style="color:#6b7280;font-size:13px">${ue.length} transactions</div></div>
+      <div style="color:#16a34a;font-weight:700">$${total.toFixed(2)}</div>
+    </div>`;
+  }).join("");
+  return `<div class="card"><h2 class="card-title">Registered Users (${users.length})</h2>${rows}</div>`;
+}
+
+function renderAdminItems() {
+  const items = getItems();
+  const chips = items.map(i => `<div class="admin-chip">${esc(i)}<span class="chip-x" onclick="adminRemoveItem('${esc(i)}')">×</span></div>`).join("");
+  return `<div class="card">
+    <h2 class="card-title">Manage Item List</h2>
+    <div class="add-item-row">
+      <input class="field-input" id="new-item-input" placeholder="New item name…" autocomplete="off" onkeydown="if(event.key==='Enter')adminAddItem()" />
+      <button class="btn-add-item" onclick="adminAddItem()">Add</button>
+    </div>
+    <div class="admin-item-grid">${chips}</div>
+  </div>`;
+}
+
+function adminAddItem() {
+  const val = document.getElementById("new-item-input").value.trim();
+  if (!val) return;
+  const items = getItems();
+  if (!items.includes(val)) saveItems([...items, val]);
+  switchTab("items");
+}
+
+function adminRemoveItem(item) {
+  saveItems(getItems().filter(i => i !== item));
+  switchTab("items");
+}
+
+function renderAdminAll() {
+  const users   = getUsers().filter(u => u !== ADMIN);
+  const all     = users.flatMap(u => (JSON.parse(localStorage.getItem(`gt_e_${u}`) || "[]")).map(e => ({...e,user:u})));
+  all.sort((a,b) => b.date.localeCompare(a.date));
+  if (!all.length) return `<div class="card"><h2 class="card-title">All Transactions</h2><p class="empty">No transactions yet.</p></div>`;
+  const rows = all.map(e => `<tr>
+    <td style="font-weight:600;color:#16a34a;text-transform:capitalize">${esc(e.user)}</td>
+    <td>${fmtDate(e.date)}</td>
+    <td>${esc(e.item)}</td>
+    <td>${e.qty} ${esc(e.unit)}</td>
+    <td><strong>$${unitPrice(e.price,e.qty).toFixed(2)}</strong>/${esc(e.unit)}</td>
+    <td>$${e.price.toFixed(2)}</td>
+    <td>${esc(e.store)}</td>
+  </tr>`).join("");
+  return `<div class="card">
+    <h2 class="card-title">All Transactions (${all.length})</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>User</th><th>Date</th><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Store</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// Init single form when add tab loads
+document.addEventListener("DOMContentLoaded", () => {
+  const orig = renderAdd;
+});
+</script>
+
+</body>
+</html>

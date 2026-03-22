@@ -199,7 +199,7 @@ td { padding: 10px 10px; border-bottom: 1px solid #f3f4f6; color: #374151; }
 <script>
 // ── Constants ─────────────────────────────────────────────────────────────────
 const ADMIN = "admin";
-const STORES = ["Walmart","Costco","Trader Joe's","Whole Foods","Kroger","Aldi","Target","Safeway","Publix","Other"];
+const DEFAULT_STORES = ["Walmart","Costco","Trader Joe's","Whole Foods","Kroger","Aldi","Target","Safeway","Publix","Other"];
 const UNITS  = ["pcs","lb","kg","oz","gallon","liter","fl oz","pack","box","bag","dozen","bunch"];
 const DEFAULT_ITEMS = ["Apples","Bananas","Milk","Eggs","Bread","Butter","Cheese","Chicken","Beef","Rice","Pasta","Tomatoes","Onions","Potatoes","Carrots","Spinach","Yogurt","Orange Juice","Coffee","Tea"];
 
@@ -214,6 +214,8 @@ const getEntries  = () => JSON.parse(localStorage.getItem(`gt_e_${session}`) || 
 const saveEntries = (d) => localStorage.setItem(`gt_e_${session}`, JSON.stringify(d));
 const getItems    = () => JSON.parse(localStorage.getItem("gt_items") || JSON.stringify(DEFAULT_ITEMS));
 const saveItems   = (d) => localStorage.setItem("gt_items", JSON.stringify(d));
+const getStores   = () => JSON.parse(localStorage.getItem("gt_stores") || JSON.stringify(DEFAULT_STORES));
+const saveStores  = (d) => localStorage.setItem("gt_stores", JSON.stringify(d));
 const getUsers    = () => JSON.parse(localStorage.getItem("gt_users") || "[]");
 const saveUsers   = (d) => localStorage.setItem("gt_users", JSON.stringify(d));
 
@@ -253,7 +255,7 @@ function doLogout() {
 function buildNav() {
   const isAdmin = session === ADMIN;
   const tabs = isAdmin
-    ? [["users","👥","Users"],["items","🏷️","Items"],["all","📋","All"]]
+    ? [["users","👥","Users"],["items","🏷️","Items"],["stores","🏪","Stores"],["all","📋","All"]]
     : [["add","➕","Add"],["dashboard","📊","Dashboard"],["history","📋","History"]];
 
   // Desktop tabs
@@ -274,6 +276,7 @@ function switchTab(tab) {
   if (session === ADMIN) {
     if (tab === "users")   content.innerHTML = renderAdminUsers();
     if (tab === "items")   content.innerHTML = renderAdminItems();
+    if (tab === "stores")  content.innerHTML = renderAdminStores();
     if (tab === "all")     content.innerHTML = renderAdminAll();
   } else {
     if (tab === "add")       content.innerHTML = renderAdd();
@@ -330,10 +333,19 @@ function renderSingleForm() {
     <input class="field-input" id="s-price" type="number" step="0.01" min="0" placeholder="e.g. 5.99" oninput="updatePreview()" />
     <div id="unit-preview" style="display:none" class="unit-preview">Unit price: <strong id="preview-val"></strong></div>
     <label class="field-label">Store Name</label>
-    <select class="field-select" id="s-store">
-      <option value="">Select a store…</option>
-      ${STORES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}
-    </select>
+    <div style="display:flex;gap:8px;align-items:flex-start">
+      <select class="field-select" id="s-store" style="flex:1" onchange="handleStoreChange('s-store','s-newstore-wrap')">
+        <option value="">Select a store…</option>
+        ${getStores().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}
+        <option value="__new__">＋ Add new store…</option>
+      </select>
+    </div>
+    <div id="s-newstore-wrap" style="display:none;margin-top:8px">
+      <div style="display:flex;gap:8px">
+        <input class="field-input" id="s-newstore" placeholder="Enter store name…" style="flex:1" />
+        <button class="btn-add-item" onclick="saveNewStore('s-store','s-newstore','s-newstore-wrap')">Save</button>
+      </div>
+    </div>
     <label class="field-label">Date <span>(optional — defaults to today)</span></label>
     <input class="field-input" id="s-date" type="date" />
     <button class="btn-primary" id="s-save-btn" onclick="saveSingle()">Save Transaction</button>
@@ -385,7 +397,7 @@ function saveSingle() {
   const unit  = document.getElementById("s-unit").value;
   const store = document.getElementById("s-store").value;
   const date  = document.getElementById("s-date").value || todayStr();
-  if (!item || !price || !qty || !store) return;
+  if (!item || !price || !qty || !store || store === "__new__") return;
 
   // Auto-save item
   const items = getItems();
@@ -463,10 +475,17 @@ function renderBulkForm() {
     <div class="bulk-top">
       <div>
         <label class="field-label">Store <span style="color:#dc2626">*</span></label>
-        <select class="field-select" id="b-store">
+        <select class="field-select" id="b-store" onchange="handleStoreChange('b-store','b-newstore-wrap')">
           <option value="">Select a store…</option>
-          ${STORES.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}
+          ${getStores().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}
+          <option value="__new__">＋ Add new store…</option>
         </select>
+        <div id="b-newstore-wrap" style="display:none;margin-top:8px">
+          <div style="display:flex;gap:8px">
+            <input class="field-input" id="b-newstore" placeholder="Enter store name…" style="flex:1" />
+            <button class="btn-add-item" onclick="saveNewStore('b-store','b-newstore','b-newstore-wrap')">Save</button>
+          </div>
+        </div>
       </div>
       <div>
         <label class="field-label">Date <span>(optional)</span></label>
@@ -534,7 +553,7 @@ function removeBulkRow(id) {
 function saveBulk() {
   const store = document.getElementById("b-store")?.value;
   const date  = document.getElementById("b-date")?.value || todayStr();
-  if (!store) return;
+  if (!store || store === "__new__") return;
   const valid = bulkRows.filter(r => r.item.trim() && r.price && r.qty);
   if (!valid.length) return;
 
@@ -678,6 +697,63 @@ function renderAdminAll() {
       </table>
     </div>
   </div>`;
+}
+
+// ── STORE HELPERS (user-facing) ───────────────────────────────────────────────
+function handleStoreChange(selectId, wrapId) {
+  const val  = document.getElementById(selectId).value;
+  const wrap = document.getElementById(wrapId);
+  if (wrap) wrap.style.display = val === "__new__" ? "block" : "none";
+}
+
+function saveNewStore(selectId, inputId, wrapId) {
+  const name = document.getElementById(inputId).value.trim();
+  if (!name) return;
+  const stores = getStores();
+  if (!stores.includes(name)) saveStores([...stores, name]);
+  // Rebuild select and pick new value
+  const sel = document.getElementById(selectId);
+  if (sel) {
+    const opt = document.createElement("option");
+    opt.value = name; opt.textContent = name;
+    sel.insertBefore(opt, sel.lastElementChild); // before "Add new"
+    sel.value = name;
+  }
+  document.getElementById(wrapId).style.display = "none";
+  document.getElementById(inputId).value = "";
+}
+
+// ── ADMIN STORES ──────────────────────────────────────────────────────────────
+function renderAdminStores() {
+  const stores = getStores();
+  const chips  = stores.map(s => `
+    <div class="admin-chip">
+      🏪 ${esc(s)}
+      <span class="chip-x" onclick="adminRemoveStore('${esc(s)}')">×</span>
+    </div>`).join("");
+  return `<div class="card">
+    <h2 class="card-title">Manage Store List</h2>
+    <p style="font-size:13px;color:#6b7280;margin-bottom:16px">Add your local stores or remove ones you don't use.</p>
+    <div class="add-item-row">
+      <input class="field-input" id="new-store-input" placeholder="e.g. Sprouts, H-E-B, Lidl…" autocomplete="off"
+        onkeydown="if(event.key==='Enter')adminAddStore()" />
+      <button class="btn-add-item" onclick="adminAddStore()">Add</button>
+    </div>
+    <div class="admin-item-grid">${chips || '<p class="empty">No stores yet.</p>'}</div>
+  </div>`;
+}
+
+function adminAddStore() {
+  const val = document.getElementById("new-store-input").value.trim();
+  if (!val) return;
+  const stores = getStores();
+  if (!stores.includes(val)) saveStores([...stores, val]);
+  switchTab("stores");
+}
+
+function adminRemoveStore(store) {
+  saveStores(getStores().filter(s => s !== store));
+  switchTab("stores");
 }
 
 // Init single form when add tab loads
